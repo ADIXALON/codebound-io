@@ -1,0 +1,48 @@
+# Сборка CODEBOUND.IO для Windows и macOS на серверах GitHub.
+# Куда положить: в репозитории файл должен лежать по пути .github/workflows/build.yml
+name: Build CODEBOUND.IO
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # запуск вручную: вкладка Actions -> Build CODEBOUND.IO -> Run workflow
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build with PyInstaller
+        run: python tools/build_exe.py
+
+      - name: Zip Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist\CODEBOUND.IO -DestinationPath CODEBOUND.IO_windows.zip
+
+      - name: Zip macOS build
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p pkg/CODEBOUND.IO
+          cp -R dist/CODEBOUND.IO.app pkg/CODEBOUND.IO/
+          cp README.md pkg/CODEBOUND.IO/
+          ditto -c -k --sequesterRsrc --keepParent pkg/CODEBOUND.IO CODEBOUND.IO_macos.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CODEBOUND-${{ runner.os }}
+          path: CODEBOUND.IO_*.zip
