@@ -14,6 +14,9 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"          # русский текст в выводе на Windows
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +28,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
+
+      - name: Smoke test (без окна)
+        continue-on-error: true
+        run: python tools/smoke_test.py
 
       - name: Build with PyInstaller
         run: python tools/build_exe.py
